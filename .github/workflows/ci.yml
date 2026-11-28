@@ -1,0 +1,20 @@
+# Managed by dev_stack. Do not edit; change dev_stack.toml and run `dev-stack sync`.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: ./.github/workflows/python-ci.yml
+    with:
+      python-version: "3.13"
+      src-dir: "src"
+      src-on-path: false
+      extra-checkouts: ""
+      install-command: "pip install -e ."
+      dev-stack-spec: "."

@@ -1,0 +1,6 @@
+python = "3.13"
+src_dir = "src"
+self_hosted = true
+
+[mypy]
+files = ["src", "tests"]

@@ -1,0 +1,74 @@
+name: Python CI
+
+on:
+  workflow_call:
+    inputs:
+      python-version:
+        type: string
+        default: "3.13"
+      src-dir:
+        type: string
+        default: "src"
+      src-on-path:
+        description: Put src-dir on PYTHONPATH for pytest (projects that cannot be pip-installed).
+        type: boolean
+        default: false
+      extra-checkouts:
+        description: Space-separated owner/repo list, cloned next to the project as _<repo>.
+        type: string
+        default: ""
+      install-command:
+        type: string
+        default: "pip install -e ."
+      dev-stack-spec:
+        description: pip requirement for dev_stack.
+        type: string
+        default: "git+https://github.com/lott7/dev_stack@v1"
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Checkout extra repositories
+        if: inputs.extra-checkouts != ''
+        env:
+          EXTRA_CHECKOUTS: ${{ inputs.extra-checkouts }}
+        run: |
+          for repo in $EXTRA_CHECKOUTS; do
+            git clone --depth 1 "https://github.com/${repo}.git" "_${repo##*/}"
+          done
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ inputs.python-version }}
+
+      - name: Install
+        env:
+          INSTALL_COMMAND: ${{ inputs.install-command }}
+          DEV_STACK_SPEC: ${{ inputs.dev-stack-spec }}
+        run: |
+          python -m pip install --upgrade pip
+          eval "$INSTALL_COMMAND"
+          pip install pre-commit mypy pytest "$DEV_STACK_SPEC"
+
+      - name: Managed files are in sync
+        run: dev-stack sync --check
+
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+
+      - name: Pre-commit
+        run: pre-commit run --all-files --show-diff-on-failure
+
+      - name: Pytest
+        env:
+          PYTHONPATH: ${{ inputs.src-on-path && format('{0}/{1}', github.workspace, inputs.src-dir) || '' }}
+        # Exit code 5 means no tests were collected, which is fine until tests exist.
+        run: pytest || [ $? -eq 5 ]

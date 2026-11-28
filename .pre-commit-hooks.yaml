@@ -1,0 +1,32 @@
+- id: slop-check
+  name: slop-check
+  description: Reject em/en dashes, curly quotes and banned vocabulary in Markdown.
+  entry: dev-stack slop-check
+  language: python
+  types: [markdown]
+- id: slop-check-commit-msg
+  name: slop-check (commit message)
+  description: Apply the slop rules to the commit message.
+  entry: dev-stack slop-check --commit-msg
+  language: python
+  stages: [commit-msg]
+- id: decision-log-slop
+  name: slop-check (decision log)
+  description: Apply the slop rules to decision logs.
+  entry: dev-stack slop-check
+  language: python
+  files: (^|/)(decisions\.tsv|\.audit/.*\.tsv)$
+- id: validate-skills
+  name: validate-skills
+  description: Validate SKILL.md and agent file frontmatter.
+  entry: dev-stack validate-skills
+  language: python
+  pass_filenames: false
+  files: ^(skills|agents)/
+- id: block-env-files
+  name: block .env files
+  description: Refuse to commit .env files.
+  entry: .env files must not be committed
+  language: fail
+  files: (^|/)\.env($|\.)
+  exclude: \.(example|sample|template)$

@@ -1,0 +1,29 @@
+# Managed by dev_stack. Do not edit; change dev_stack.toml and run `dev-stack sync`.
+default_install_hook_types: [pre-commit, commit-msg]
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: @@HYGIENE_REV@@
+    hooks:
+      - id: trailing-whitespace@@HYGIENE_EXCLUDE@@
+      - id: end-of-file-fixer@@HYGIENE_EXCLUDE@@
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=@@LARGE_FILE_KB@@]@@HYGIENE_EXCLUDE@@
+      - id: detect-private-key
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: @@RUFF_REV@@
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: python -m mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+@@DEV_STACK_HOOKS@@

@@ -1,0 +1,19 @@
+# Managed by dev_stack. Do not edit; change dev_stack.toml and run `dev-stack sync`.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    uses: @@WORKFLOW@@
+    with:
+      python-version: @@PYTHON@@
+      src-dir: @@SRC_DIR@@
+      src-on-path: @@SRC_ON_PATH@@
+      extra-checkouts: @@EXTRA_CHECKOUTS@@
+      install-command: @@INSTALL_COMMAND@@@@DEV_STACK_SPEC@@

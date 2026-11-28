@@ -1,0 +1,55 @@
+# Managed by dev_stack. Do not edit; change dev_stack.toml and run `dev-stack sync`.
+default_install_hook_types: [pre-commit, commit-msg]
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=500]
+      - id: detect-private-key
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.0
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: python -m mypy
+        language: system
+        types: [python]
+        pass_filenames: false
+      - id: slop-check
+        name: slop-check
+        entry: python -m dev_stack slop-check
+        language: system
+        types: [markdown]
+      - id: slop-check-commit-msg
+        name: slop-check (commit message)
+        entry: python -m dev_stack slop-check --commit-msg
+        language: system
+        stages: [commit-msg]
+      - id: decision-log-slop
+        name: slop-check (decision log)
+        entry: python -m dev_stack slop-check
+        language: system
+        files: (^|/)(decisions\.tsv|\.audit/.*\.tsv)$
+      - id: validate-skills
+        name: validate-skills
+        entry: python -m dev_stack validate-skills
+        language: system
+        pass_filenames: false
+        files: ^(skills|agents)/
+      - id: block-env-files
+        name: block .env files
+        entry: .env files must not be committed
+        language: fail
+        files: (^|/)\.env($|\.)
+        exclude: \.(example|sample|template)$
