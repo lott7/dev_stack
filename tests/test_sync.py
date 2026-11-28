@@ -1,5 +1,6 @@
 """Tests for template rendering and `dev-stack sync`."""
 
+import re
 import tomllib
 from pathlib import Path
 
@@ -43,6 +44,10 @@ def test_rendered_files_are_valid_and_carry_settings(tmp_path: Path) -> None:
     assert "pip install -e ./_util && pip install -e ." in files[".github/workflows/ci.yml"]
     assert "python-ci.yml@v1" in files[".github/workflows/ci.yml"]
     assert "README" in files[".pre-commit-config.yaml"]
+    assert re.search(
+        r"repo: https://github\.com/lott7/dev_stack\n    rev: [0-9a-f]{40}\n",
+        files[".pre-commit-config.yaml"],
+    )
     for content in files.values():
         assert content.startswith("# Managed by dev_stack")
 

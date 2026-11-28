@@ -16,6 +16,7 @@ HYGIENE_REV = "v6.0.0"
 RUFF_REV = "v0.16.0"
 REUSABLE_WORKFLOW = f"lott7/dev_stack/.github/workflows/python-ci.yml@{DEV_STACK_REF}"
 HOOKS_REPO = "https://github.com/lott7/dev_stack"
+HOOKS_REV = "af40b43a2ed6052c3f1253067d1ea104466874ed"
 GITIGNORE_BEGIN = "# >>> dev_stack managed (do not edit) >>>"
 GITIGNORE_END = "# <<< dev_stack managed <<<"
 GITIGNORE_LINES = ("decisions.tsv", ".audit/")
@@ -235,7 +236,7 @@ def render_pre_commit(config: Config) -> str:
     if config.self_hosted:
         hooks = _SELF_HOSTED_HOOKS.format(exclude=slop_exclude)
     else:
-        hooks = _HOSTED_HOOKS.format(repo=HOOKS_REPO, rev=DEV_STACK_REF, exclude=slop_exclude)
+        hooks = _HOSTED_HOOKS.format(repo=HOOKS_REPO, rev=HOOKS_REV, exclude=slop_exclude)
     return _fill(
         _template("pre-commit-config.yaml.tmpl"),
         {
