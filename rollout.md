@@ -60,6 +60,49 @@ Repeat for `util`, `alpha_engine`, `eodhd_client` and `etf_rep_strat`.
 
 Each `dev_stack.toml` lists existing findings under `[ruff.per_file_ignores]` and `[mypy] ignore_errors`. When you fix a file, delete its entry and run `dev-stack sync`. The goal is an empty baseline.
 
+## 5. Upgrade ruff to v0.17.6
+
+dev_stack pins `ruff-pre-commit` at `v0.16.0`. Do this after step 3 is green in every project, so a ruff change is not mixed with the adoption.
+
+1. In `dev_stack`, set `RUFF_REV = "v0.17.6"` in `src/dev_stack/sync.py`.
+2. Upgrade the local ruff so editor and hook agree:
+
+   ```powershell
+   pip install -U "ruff==0.17.6"
+   ```
+
+3. In `dev_stack`, run the checks and fix or baseline anything new:
+
+   ```powershell
+   ruff check .
+   ruff format --check .
+   pytest
+   dev-stack sync
+   ```
+
+4. Commit, move the tag and push:
+
+   ```powershell
+   git commit -am "Bump ruff to v0.17.6"
+   git tag -f v1
+   git push origin main
+   git push -f origin v1
+   ```
+
+5. In each project:
+
+   ```powershell
+   pip install -U --force-reinstall --no-deps "git+https://github.com/lott7/dev_stack@v1"
+   dev-stack sync
+   ruff check .
+   ruff format .
+   pre-commit run --all-files
+   ```
+
+   If `ruff check` reports new findings in old code, add them to that project's `[ruff.per_file_ignores]` and sync again. If it reports findings in code you touched, fix them. Commit the regenerated `.pre-commit-config.yaml` together with any format changes.
+
+6. If a release breaks something, set `RUFF_REV` back to the previous tag and repeat from step 4.
+
 ## Changing a standard
 
 1. Edit the template in `dev_stack/src/dev_stack/templates/` or a constant in `sync.py` (`RUFF_REV`, `HYGIENE_REV`).
