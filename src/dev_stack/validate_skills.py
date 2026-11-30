@@ -12,8 +12,13 @@ MAX_DESCRIPTION = 1024
 def parse_frontmatter(text: str) -> dict[str, str | list[str]] | None:
     """Parse single-line `key: value` frontmatter.
 
-    Flow lists such as `['a', 'b']` become lists. Returns None when the text has no
-    frontmatter block.
+    Flow lists such as `['a', 'b']` become lists.
+
+    Args:
+        text: Full file text, starting with a `---` fenced block.
+
+    Returns:
+        The parsed fields, or None when the text has no terminated frontmatter block.
     """
     lines = text.splitlines()
     if not lines or lines[0].strip() != "---":
@@ -41,7 +46,14 @@ def _unquote(value: str) -> str:
 
 
 def validate_skill(skill_file: Path) -> list[str]:
-    """Return problems found in one `SKILL.md`."""
+    """Validate one `SKILL.md`.
+
+    Args:
+        skill_file: Path to the `SKILL.md` file. Its folder name must equal the skill name.
+
+    Returns:
+        One message per problem found, empty when the file is valid.
+    """
     problems: list[str] = []
     fields = parse_frontmatter(skill_file.read_text(encoding="utf-8"))
     if fields is None:
@@ -68,7 +80,14 @@ def validate_skill(skill_file: Path) -> list[str]:
 
 
 def validate_agent(agent_file: Path) -> list[str]:
-    """Return problems found in one `*.agent.md`."""
+    """Validate one `*.agent.md`.
+
+    Args:
+        agent_file: Path to the agent file. It must pin a `model`.
+
+    Returns:
+        One message per problem found, empty when the file is valid.
+    """
     fields = parse_frontmatter(agent_file.read_text(encoding="utf-8"))
     if fields is None:
         return [f"{agent_file}: missing or unterminated frontmatter"]
@@ -83,7 +102,14 @@ def validate_agent(agent_file: Path) -> list[str]:
 
 
 def validate_tree(root: Path) -> list[str]:
-    """Validate every skill and agent file under `root/skills` and `root/agents`."""
+    """Validate every skill and agent file under `root/skills` and `root/agents`.
+
+    Args:
+        root: Repository root that holds the `skills` and `agents` folders.
+
+    Returns:
+        One message per problem found, empty when the tree is valid.
+    """
     problems: list[str] = []
     skills_dir = root / "skills"
     if skills_dir.is_dir():
@@ -101,7 +127,14 @@ def validate_tree(root: Path) -> list[str]:
 
 
 def run(argv: Sequence[str]) -> int:
-    """Entry point for `dev-stack validate-skills [ROOT]`."""
+    """Run `dev-stack validate-skills [ROOT]`.
+
+    Args:
+        argv: Optional root folder. Defaults to the current directory.
+
+    Returns:
+        1 when any problem was printed, otherwise 0.
+    """
     root = Path(argv[0]) if argv else Path.cwd()
     problems = validate_tree(root)
     for problem in problems:

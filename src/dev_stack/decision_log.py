@@ -16,6 +16,12 @@ def sanitize_cell(value: str) -> str:
 
     Tabs and newlines become spaces, and a leading `=`, `+`, `-` or `@` gets a single quote
     prefix so spreadsheets do not read the cell as a formula.
+
+    Args:
+        value: Raw cell text.
+
+    Returns:
+        The cleaned cell text.
     """
     cleaned = " ".join(value.replace("\t", " ").replace("\r", " ").replace("\n", " ").split())
     if cleaned.startswith(_FORMULA_PREFIXES):
@@ -35,6 +41,15 @@ def append_row(
 ) -> list[str]:
     """Append one stamped row to the log, writing the header on first use.
 
+    Args:
+        path: Log file. It and its parent folders are created when missing.
+        phase: Workflow phase, such as `start` or `verification`.
+        decision: What was decided.
+        why: Reason for the decision.
+        evidence: Pointer to proof, such as a commit SHA, file path or command.
+        result: Outcome as observed.
+        now: Timestamp to write instead of the current UTC time.
+
     Returns:
         The cells written, in column order.
     """
@@ -50,7 +65,14 @@ def append_row(
 
 
 def run(argv: Sequence[str]) -> int:
-    """Entry point for `dev-stack log FILE PHASE DECISION WHY EVIDENCE RESULT`."""
+    """Run `dev-stack log FILE PHASE DECISION WHY EVIDENCE RESULT`.
+
+    Args:
+        argv: The six arguments after the command name.
+
+    Returns:
+        0 on success, 1 when the text fails the slop check, 2 on a wrong argument count.
+    """
     if len(argv) != 6:
         print("usage: dev-stack log FILE PHASE DECISION WHY EVIDENCE RESULT")
         return 2

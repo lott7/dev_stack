@@ -51,7 +51,28 @@ class ConfigError(ValueError):
 
 @dataclass
 class Config:
-    """Parsed `dev_stack.toml` with defaults applied."""
+    """Parsed `dev_stack.toml` with defaults applied.
+
+    Attributes:
+        python: Python version for the ruff target, mypy and CI, such as `"3.13"`.
+        src_dir: Folder holding the package source.
+        src_on_path: Put `src_dir` on `PYTHONPATH` for pytest in CI instead of installing.
+        extra_checkouts: `owner/repo` names cloned next to the project in CI and installed first.
+        install_command: Shell command CI runs to install the project. Derived from
+            `extra_checkouts` when empty.
+        self_hosted: True for dev_stack itself, which runs its own hooks and workflow.
+        large_file_kb: Size limit in KiB for the large-file hook.
+        hygiene_exclude: Paths the hygiene hooks skip.
+        ruff_per_file_ignores: Ruff rules ignored per glob pattern.
+        ruff_ignore: Ruff rules ignored everywhere.
+        ruff_exclude: Paths ruff skips.
+        mypy_files: Paths mypy checks. Defaults to `src_dir`.
+        mypy_path: Extra module search paths for mypy.
+        mypy_explicit_package_bases: Make mypy treat folders as explicit package bases.
+        mypy_ignore_missing_imports: Modules whose missing stubs mypy tolerates.
+        mypy_ignore_errors: Modules whose mypy errors are suppressed.
+        slop_exclude: Paths the slop check skips.
+    """
 
     python: str = "3.13"
     src_dir: str = "src"
@@ -87,7 +108,17 @@ def _unknown(section: str, table: dict[str, Any], allowed: set[str]) -> None:
 
 
 def load_config(root: Path) -> Config:
-    """Load `root/dev_stack.toml`."""
+    """Load `root/dev_stack.toml`.
+
+    Args:
+        root: Project root.
+
+    Returns:
+        The parsed configuration with defaults applied.
+
+    Raises:
+        ConfigError: If the file is missing or contains unknown keys.
+    """
     path = root / CONFIG_NAME
     if not path.is_file():
         raise ConfigError(f"{path} not found")
@@ -142,7 +173,14 @@ def _regex_for_paths(paths: Sequence[str]) -> str:
 
 
 def render_ruff(config: Config) -> str:
-    """Render `ruff.toml`."""
+    """Render `ruff.toml`.
+
+    Args:
+        config: Project configuration.
+
+    Returns:
+        The file content.
+    """
     merged: dict[str, list[str]] = {"tests/**": ["D"]}
     for pattern, rules in config.ruff_per_file_ignores.items():
         merged[pattern] = sorted({*merged.get(pattern, []), *rules})
@@ -159,7 +197,14 @@ def render_ruff(config: Config) -> str:
 
 
 def render_mypy(config: Config) -> str:
-    """Render `mypy.ini`."""
+    """Render `mypy.ini`.
+
+    Args:
+        config: Project configuration.
+
+    Returns:
+        The file content.
+    """
     extra = ""
     if config.mypy_path:
         extra += f"mypy_path = {':'.join(config.mypy_path)}\n"
@@ -224,7 +269,14 @@ _HOSTED_HOOKS = """\
 
 
 def render_pre_commit(config: Config) -> str:
-    """Render `.pre-commit-config.yaml`."""
+    """Render `.pre-commit-config.yaml`.
+
+    Args:
+        config: Project configuration.
+
+    Returns:
+        The file content.
+    """
     slop_exclude = ""
     if config.slop_exclude:
         slop_exclude = f"\n        exclude: {json.dumps(_regex_for_paths(config.slop_exclude))}"
@@ -250,7 +302,14 @@ def render_pre_commit(config: Config) -> str:
 
 
 def render_ci(config: Config) -> str:
-    """Render the caller `.github/workflows/ci.yml`."""
+    """Render the caller `.github/workflows/ci.yml`.
+
+    Args:
+        config: Project configuration.
+
+    Returns:
+        The file content.
+    """
     workflow = "./.github/workflows/python-ci.yml" if config.self_hosted else REUSABLE_WORKFLOW
     spec = '\n      dev-stack-spec: "."' if config.self_hosted else ""
     return _fill(
@@ -272,7 +331,14 @@ def _gitignore_block() -> str:
 
 
 def render_gitignore(existing: str) -> str:
-    """Return `existing` .gitignore text with the managed block inserted or replaced."""
+    """Insert or replace the managed block in `.gitignore` text.
+
+    Args:
+        existing: Current `.gitignore` content, possibly empty.
+
+    Returns:
+        The content with the managed block in place.
+    """
     block = _gitignore_block()
     pattern = re.compile(
         re.escape(GITIGNORE_BEGIN) + r".*?" + re.escape(GITIGNORE_END) + r"\n?", re.DOTALL
@@ -285,7 +351,14 @@ def render_gitignore(existing: str) -> str:
 
 
 def managed_files(config: Config) -> dict[str, str]:
-    """Map each fully managed file (relative path) to its rendered content."""
+    """Render every fully managed file.
+
+    Args:
+        config: Project configuration.
+
+    Returns:
+        Each file's relative path mapped to its rendered content.
+    """
     return {
         "ruff.toml": render_ruff(config),
         "mypy.ini": render_mypy(config),
@@ -338,7 +411,16 @@ def sync(root: Path, *, check: bool = False) -> list[str]:
 
 
 def run(argv: Sequence[str]) -> int:
-    """Entry point for `dev-stack sync [--check] [ROOT]`."""
+    """Run `dev-stack sync [--check] [ROOT]`.
+
+    Args:
+        argv: Optional `--check` flag and project root. The root defaults to the current
+            directory.
+
+    Returns:
+        0 when nothing drifted or files were written, 1 on drift under `--check`, 2 on a
+        configuration error.
+    """
     check = "--check" in argv
     rest = [arg for arg in argv if arg != "--check"]
     root = Path(rest[0]) if rest else Path.cwd()
