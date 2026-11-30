@@ -43,7 +43,14 @@ _BANNED_RE = re.compile(r"\b(?:" + "|".join(BANNED_WORDS) + r")\b", re.IGNORECAS
 
 @dataclass(frozen=True)
 class Finding:
-    """One rule violation at a position in a text."""
+    """One rule violation at a position in a text.
+
+    Attributes:
+        source: Label of the checked text, normally the file path.
+        line: 1-based line number.
+        rule: Rule id, `S1` to `S4`.
+        message: What is wrong and how to fix it.
+    """
 
     source: str
     line: int
@@ -51,7 +58,11 @@ class Finding:
     message: str
 
     def __str__(self) -> str:
-        """Format as `source:line: rule message`."""
+        """Format the finding for terminal output.
+
+        Returns:
+            Text in the form `source:line: rule message`.
+        """
         return f"{self.source}:{self.line}: {self.rule} {self.message}"
 
 
@@ -84,7 +95,15 @@ def check_text(
 
 
 def check_files(paths: Iterable[Path], *, commit_msg: bool = False) -> list[Finding]:
-    """Check each file as UTF-8 text and return all findings."""
+    """Check each file as UTF-8 text.
+
+    Args:
+        paths: Files to check.
+        commit_msg: Treat the files as commit messages and skip `#` comment lines.
+
+    Returns:
+        Findings from all files, in file then line order.
+    """
     findings: list[Finding] = []
     for path in paths:
         text = path.read_text(encoding="utf-8", errors="replace")
@@ -93,7 +112,14 @@ def check_files(paths: Iterable[Path], *, commit_msg: bool = False) -> list[Find
 
 
 def run(argv: Sequence[str]) -> int:
-    """Entry point for `dev-stack slop-check [--commit-msg] FILE...`."""
+    """Run `dev-stack slop-check [--commit-msg] FILE...`.
+
+    Args:
+        argv: Optional `--commit-msg` flag followed by the files to check.
+
+    Returns:
+        1 when any finding was printed, otherwise 0.
+    """
     commit_msg = "--commit-msg" in argv
     paths = [Path(arg) for arg in argv if arg != "--commit-msg"]
     findings = check_files(paths, commit_msg=commit_msg)

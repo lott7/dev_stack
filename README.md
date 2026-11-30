@@ -15,7 +15,7 @@ One place for AI guardrail skills, Python quality standards and CI. Projects lin
 
 ## Standards
 
-- ruff: line length 100, Python 3.13, rules `E,W,F,I,B,UP,N,SIM,C4,RUF,D`, Google docstrings (relaxed under `tests/`), ruff-format.
+- ruff: line length 100, Python 3.13, rules `E,W,F,I,B,UP,N,SIM,C4,RUF,D`, Google docstrings with every public parameter documented in `Args:` (D417; relaxed under `tests/`), ruff-format.
 - mypy: `strict = true`.
 - Pre-commit: hygiene hooks, ruff, mypy, `slop-check`, a commit-msg slop check, and a block on `.env*` files.
 

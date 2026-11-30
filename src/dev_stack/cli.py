@@ -14,7 +14,14 @@ COMMANDS: dict[str, Callable[[Sequence[str]], int]] = {
 
 
 def main(argv: Sequence[str] | None = None) -> int:
-    """Dispatch to a subcommand and return its exit code."""
+    """Dispatch to a subcommand.
+
+    Args:
+        argv: Command line without the program name. Defaults to `sys.argv[1:]`.
+
+    Returns:
+        The subcommand's exit code, or 2 when the command is missing or unknown.
+    """
     args = list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] not in COMMANDS:
         print(f"usage: dev-stack {{{','.join(COMMANDS)}}} [args]")
